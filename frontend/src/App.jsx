@@ -1,63 +1,63 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router";
 import Encabezado from "./components/Encabezado";
-import FormularioReserva from "./components/FormularioReserva";
-import ListaReservas from "./components/ListaReservas";
-import ListaTurnos from "./components/ListaTurnos";
 import PiePagina from "./components/PiePagina";
-import { turnos as turnosIniciales } from "./data/turnos";
+import DetalleTurnoPage from "./pages/DetalleTurnoPage";
+import InicioPage from "./pages/InicioPage";
+import NoEncontradaPage from "./pages/NoEncontradaPage";
+import ReservasPage from "./pages/ReservasPage";
+import TurnosPage from "./pages/TurnosPage";
+import { listarReservas } from "./services/reservasService";
 
 export default function App() {
-  const [turnos, setTurnos] = useState(turnosIniciales);
   const [reservas, setReservas] = useState([]);
-  const [totalReservas, setTotalReservas] = useState(0);
-  const [turnoSeleccionadoId, setTurnoSeleccionadoId] = useState(null);
 
-  const handleSeleccionarTurno = (turnoId) => {
-    const objetivo = turnos.find((turno) => turno.id === turnoId);
-    if (!objetivo || !objetivo.disponible) return;
-    setTurnoSeleccionadoId(turnoId);
+  useEffect(() => {
+    let activo = true;
+    listarReservas()
+      .then((data) => {
+        if (activo && Array.isArray(data)) {
+          setReservas(data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const agregarReserva = (nuevaReserva) => {
+    setReservas((prev) => [...prev, nuevaReserva]);
   };
-
-  const handleReservar = ({ equipo, celular }) => {
-    const objetivo =
-      turnos.find((turno) => turno.id === turnoSeleccionadoId && turno.disponible) ||
-      turnos.find((turno) => turno.disponible);
-
-    if (!objetivo) return false;
-
-    setTurnos((prevTurnos) =>
-      prevTurnos.map((turno) =>
-        turno.id === objetivo.id ? { ...turno, disponible: false } : turno
-      )
-    );
-    setReservas((prevReservas) => [
-      ...prevReservas,
-      {
-        id: `${objetivo.id}-${prevReservas.length + 1}`,
-        turnoId: objetivo.id,
-        cancha: objetivo.cancha,
-        hora: objetivo.hora,
-        equipo,
-        celular,
-      },
-    ]);
-    setTotalReservas((prevTotal) => prevTotal + 1);
-    setTurnoSeleccionadoId(null);
-    return true;
-  };
-
-  const hayDisponibles = turnos.some((turno) => turno.disponible);
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Encabezado totalReservas={totalReservas} />
+      <Encabezado totalReservas={reservas.length} />
+      <nav className="border-b border-slate-200 bg-white px-4 py-2 text-sm">
+        <div className="mx-auto flex max-w-5xl gap-4">
+          <Link to="/" className="font-medium text-emerald-700 hover:underline">
+            Inicio
+          </Link>
+          <Link to="/turnos" className="font-medium text-emerald-700 hover:underline">
+            Turnos
+          </Link>
+          <Link to="/reservas" className="font-medium text-emerald-700 hover:underline">
+            Mis reservas
+          </Link>
+        </div>
+      </nav>
       <main className="mx-auto max-w-5xl p-6">
-        <ListaTurnos turnos={turnos} onReservar={handleSeleccionarTurno} />
-        <FormularioReserva
-          onReservar={handleReservar}
-          deshabilitado={!hayDisponibles}
-        />
-        <ListaReservas reservas={reservas} />
+        <Routes>
+          <Route path="/" element={<InicioPage />} />
+          <Route path="/turnos" element={<TurnosPage />} />
+          <Route
+            path="/turnos/:id"
+            element={<DetalleTurnoPage onReservaCreada={agregarReserva} />}
+          />
+          <Route path="/reservas" element={<ReservasPage reservas={reservas} />} />
+          <Route path="*" element={<NoEncontradaPage />} />
+        </Routes>
       </main>
       <PiePagina />
     </div>
