@@ -1,13 +1,11 @@
-import axios from "axios";
+import { cliente } from "../api/cliente.js";
 
-const API_URL = "http://localhost:8000";
-
-export async function crearReserva(datos) {
-  const respuesta = await axios.post(`${API_URL}/reservas`, datos);
+export async function listarReservas() {
+  const respuesta = await cliente.get("/reservas");
   return respuesta.data;
 }
 
-export async function listarReservas() {
-  const respuesta = await axios.get(`${API_URL}/reservas`);
+export async function crearReserva(datos) {
+  const respuesta = await cliente.post("/reservas", datos);
   return respuesta.data;
 }

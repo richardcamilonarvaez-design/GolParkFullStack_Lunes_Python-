@@ -1,13 +1,11 @@
-import axios from "axios";
-
-const API_URL = "http://localhost:8000";
+import { cliente } from "../api/cliente.js";
 
 export async function listarTurnos() {
-  const respuesta = await axios.get(`${API_URL}/turnos`);
+  const respuesta = await cliente.get("/turnos");
   return respuesta.data;
 }
 
 export async function obtenerTurno(id) {
-  const respuesta = await axios.get(`${API_URL}/turnos/${id}`);
+  const respuesta = await cliente.get(`/turnos/${id}`);
   return respuesta.data;
 }
